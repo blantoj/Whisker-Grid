@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisker Grid</title>
+<meta name="description" content="A cozy cat logic puzzle: one cat in every row, column and color, and no two cats touching.">
+<meta name="theme-color" content="#F7EFE3">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#F7EFE3; --card:#FFFBF5; --ink:#3B3346; --muted:#7D7387; --line:rgba(59,51,70,.17);
+  --accent:#E07A4F; --good:#4E9F6B; --bad:#D6453D; --gold:#F5B83D;
+  --c0:#F4A3A0; --c1:#F8C98A; --c2:#F3E08A; --c3:#B3DE9E; --c4:#8FD3C9; --c5:#A5C5F1;
+  --c6:#C5B2EE; --c7:#F2AED4; --c8:#DDC4A3; --c9:#B9C3D6; --c10:#DCE98C; --c11:#F7BC97;
+  font-family: "Nunito", "Varela Round", ui-rounded, "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;color:var(--ink);background:var(--bg)}
+body{
+  background:
+    radial-gradient(circle at 15% -10%, #FFF8EC 0, transparent 45%),
+    radial-gradient(circle at 110% 110%, #F1DFC7 0, transparent 50%),
+    var(--bg);
+  -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;
+  overscroll-behavior:none; overflow:hidden;
+}
+button{font:inherit;color:inherit}
+[hidden]{display:none !important}
+#app{height:100dvh;display:flex;flex-direction:column}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0}
+
+/* ---------- buttons ---------- */
+.btn{font-weight:800;font-size:18px;padding:12px 26px;border-radius:999px;border:2.5px solid var(--ink);
+  background:var(--card);box-shadow:0 4px 0 var(--ink);cursor:pointer;transition:transform .08s, box-shadow .08s;min-width:180px}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.small{font-size:15px;padding:9px 18px;min-width:0}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn:focus-visible,.tool:focus-visible,.icon-btn:focus-visible,.lvl:focus-visible,.seg button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.icon-btn{width:44px;height:44px;border-radius:14px;border:2.5px solid var(--ink);background:var(--card);
+  box-shadow:0 3px 0 var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.icon-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.icon-btn svg{width:22px;height:22px}
+svg.ui{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- home ---------- */
+#screen-home{align-items:center;justify-content:center;padding:24px;overflow:auto}
+.home{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.logo{width:150px;height:150px;border-radius:34px;border:3px solid var(--ink);overflow:hidden;position:relative;
+  display:grid;grid-template-columns:1fr 1fr;box-shadow:0 6px 0 var(--ink);margin-bottom:8px;animation:float 4s ease-in-out infinite}
+.logo i{display:block}
+.logo i:nth-child(1){background:var(--c0);border-right:3px solid var(--ink);border-bottom:3px solid var(--ink)}
+.logo i:nth-child(2){background:var(--c5);border-bottom:3px solid var(--ink)}
+.logo i:nth-child(3){background:var(--c3);border-right:3px solid var(--ink)}
+.logo i:nth-child(4){background:var(--c2)}
+.logo svg{position:absolute;inset:14%;width:72%;height:72%;filter:drop-shadow(0 3px 0 rgba(59,51,70,.3))}
+h1{font-size:44px;margin:0;letter-spacing:.5px;font-weight:900}
+.tag{margin:-6px 0 10px;color:var(--muted);font-size:17px;font-weight:700}
+.home .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.home .btn.ghost{min-width:0;background:transparent;box-shadow:none;border-color:transparent;text-decoration:underline;text-underline-offset:4px;font-size:16px}
+
+/* ---------- top bars ---------- */
+.topbar{width:100%;max-width:820px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px 16px 4px}
+.topbar h2{margin:0;font-size:22px;font-weight:900;line-height:1.1}
+.topbar .title{flex:1;min-width:0}
+.topbar .sub{font-size:13px;color:var(--muted);font-weight:700}
+.status{display:flex;align-items:center;gap:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--card);
+  border:2px solid var(--ink);font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip svg{width:20px;height:20px}
+.hearts{display:flex;gap:2px}
+.hearts svg{width:24px;height:24px;fill:var(--bad);stroke:var(--ink);stroke-width:1.6}
+.hearts svg.lost{fill:#E4D8CB;stroke:#B9AEA3}
+.hearts svg.breaking{animation:heartbreak .7s ease}
+
+/* ---------- levels ---------- */
+#screen-levels .wrap{flex:1;overflow:auto;padding:16px}
+.level-grid{max-width:820px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:14px}
+.lvl{aspect-ratio:1;border-radius:18px;border:2.5px solid var(--ink);background:var(--card);box-shadow:0 4px 0 var(--ink);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;position:relative}
+.lvl b{font-size:26px;font-weight:900;line-height:1}
+.lvl small{font-size:12px;color:var(--muted);font-weight:700}
+.lvl.solved{background:#D3EDCB}
+.lvl.progress::after{content:"";position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--ink)}
+.lvl.locked{opacity:.45;cursor:not-allowed;box-shadow:0 2px 0 var(--ink)}
+.lvl .badge{position:absolute;top:-10px;right:-10px;width:30px;height:30px;border-radius:50%;background:var(--good);
+  border:2.5px solid var(--ink);display:grid;place-items:center;color:#fff}
+.lvl .badge svg{width:16px;height:16px}
+.lvl svg.lock{width:20px;height:20px}
+.soon{max-width:820px;margin:22px auto 0;text-align:center;color:var(--muted);font-weight:700}
+
+/* ---------- game ---------- */
+#screen-game{padding-bottom:12px}
+.message{min-height:30px;max-width:820px;margin:2px auto 6px;padding:0 16px;text-align:center;font-weight:800;font-size:16px;color:var(--muted);transition:color .2s}
+.message.bad{color:var(--bad)} .message.good{color:var(--good)} .message.hint{color:#B7791F}
+.game-main{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 12px}
+.board-wrap{display:flex;align-items:center;justify-content:center}
+.board{--size:min(94vw, calc(100dvh - 250px), 660px);width:var(--size);height:var(--size);
+  display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr);
+  border:3.5px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--ink);
+  box-shadow:0 6px 0 var(--ink), 0 16px 40px rgba(59,51,70,.18);touch-action:none;outline:none}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.tool{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:72px;padding:8px 10px 6px;border-radius:16px;
+  background:var(--card);border:2.5px solid var(--ink);box-shadow:0 3px 0 var(--ink);font-weight:800;font-size:13px;cursor:pointer}
+.tool svg{width:24px;height:24px}
+.tool:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.tool:disabled{opacity:.38;cursor:default;transform:none;box-shadow:0 3px 0 var(--ink)}
+@media (min-aspect-ratio:1/1) and (min-width:720px){
+  .game-main{flex-direction:row;gap:28px}
+  .board{--size:min(calc(100dvh - 140px), calc(100vw - 260px), 760px)}
+  .toolbar{flex-direction:column}
+  .tool{min-width:96px;flex-direction:row;gap:8px;padding:10px 14px;font-size:15px;justify-content:flex-start}
+}
+
+@media (max-width:560px){
+  .topbar{flex-wrap:wrap;gap:8px 10px;padding:10px 12px 0}
+  .topbar .status{order:3;width:100%;justify-content:center}
+  .toolbar{flex-wrap:nowrap;gap:6px;width:100%;max-width:94vw}
+  .tool{flex:1 1 0;min-width:0;padding:8px 2px 6px;font-size:12px}
+  .board{--size:min(94vw, calc(100dvh - 280px))}
+}
+.topbar h2,.topbar .sub{white-space:nowrap}
+
+/* ---------- cells ---------- */
+.cell{position:relative;display:grid;place-items:center;cursor:pointer;
+  border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cell.br{border-right:3px solid var(--ink)} .cell.bb{border-bottom:3px solid var(--ink)}
+.cell.lc{border-right:0} .cell.lr{border-bottom:0}
+.c0{background:var(--c0)} .c1{background:var(--c1)} .c2{background:var(--c2)} .c3{background:var(--c3)}
+.c4{background:var(--c4)} .c5{background:var(--c5)} .c6{background:var(--c6)} .c7{background:var(--c7)}
+.c8{background:var(--c8)} .c9{background:var(--c9)} .c10{background:var(--c10)} .c11{background:var(--c11)}
+@media (hover:hover){.board .cell:hover::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.3);pointer-events:none}}
+.cell .xm{width:40%;height:40%;display:none;color:var(--ink);opacity:.6;pointer-events:none}
+.cell.is-x .xm{display:block;animation:fade .15s ease}
+.cell.is-auto .xm{display:block;opacity:.22}
+.cell .pc{width:80%;height:80%;display:none;pointer-events:none;filter:drop-shadow(0 2px 0 rgba(59,51,70,.28))}
+.cell.is-cat .pc{display:block;animation:pop .3s cubic-bezier(.3,1.7,.5,1)}
+.cell.is-bad{background-image:repeating-linear-gradient(45deg, rgba(214,69,61,.30) 0 5px, transparent 5px 11px)}
+.cell.is-bad::before{content:"";position:absolute;inset:7%;border:3px solid var(--bad);border-radius:50%;pointer-events:none}
+.cell.wrong{animation:shake .45s ease}
+.cell.wrong::after{content:"";position:absolute;inset:0;background:rgba(214,69,61,.55);animation:fadeout 1s forwards;pointer-events:none}
+.cell.hinted::before{content:"";position:absolute;inset:5%;border:3px solid #fff;border-radius:22%;box-shadow:0 0 0 3px var(--gold);animation:pulse .8s ease 4;pointer-events:none;z-index:1}
+.cell.kfocus{outline:3px solid var(--ink);outline-offset:-6px;z-index:2}
+.board.won .cell.is-cat .pc{animation:hop .55s ease calc(var(--d) * 45ms) 2}
+
+/* ---------- dialogs ---------- */
+dialog{border:3px solid var(--ink);border-radius:26px;padding:0;background:var(--card);color:var(--ink);
+  width:min(92vw,480px);max-height:90dvh;box-shadow:0 8px 0 var(--ink),0 30px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(59,51,70,.45)}
+dialog[open]{animation:rise .25s cubic-bezier(.3,1.4,.5,1)}
+.dlg{padding:22px 22px 20px;overflow:auto;max-height:calc(90dvh - 6px)}
+.dlg h3{margin:0 0 12px;font-size:26px;font-weight:900;text-align:center}
+.dlg p{margin:8px 0;line-height:1.45;font-weight:600}
+.dlg .actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
+.dlg .actions .btn{min-width:140px}
+.rules{display:grid;gap:12px;margin:6px 0 4px}
+.rule{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:16px;background:#F6EEE3}
+.rule p{margin:0;font-weight:700}
+.mini{display:grid;flex:none;border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:var(--ink)}
+.mini .cell{width:22px;height:22px;cursor:default}
+.mini .cell::after{display:none}
+.mini .cell.br{border-right-width:2px} .mini .cell.bb{border-bottom-width:2px}
+.howto-list{margin:6px 0;padding-left:20px;line-height:1.6;font-weight:600}
+kbd{font:inherit;font-weight:800;font-size:13px;padding:1px 7px;border:2px solid var(--ink);border-radius:7px;background:#fff;box-shadow:0 2px 0 var(--ink)}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:2px dashed #E6DACB}
+.set-row:last-of-type{border-bottom:0}
+.set-row .lbl{font-weight:800}
+.set-row .lbl small{display:block;font-weight:600;color:var(--muted);font-size:13px;margin-top:2px}
+.seg{display:flex;border:2.5px solid var(--ink);border-radius:999px;overflow:hidden;flex:none}
+.seg button{border:0;background:transparent;padding:8px 13px;font-weight:800;cursor:pointer;font-size:14px}
+.seg button.on{background:var(--ink);color:#fff}
+#set-icon button.on{background:var(--c1);box-shadow:inset 0 0 0 2px var(--ink)}
+.seg button svg{width:24px;height:24px;display:block}
+.switch{appearance:none;-webkit-appearance:none;width:54px;height:32px;border-radius:999px;border:2.5px solid var(--ink);background:#E8DED2;position:relative;cursor:pointer;flex:none;margin:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;border:2px solid var(--ink);transition:left .15s}
+.switch:checked{background:var(--good)} .switch:checked::after{left:24px}
+.switch:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 4px;text-align:center}
+.stat{background:#F6EEE3;border-radius:16px;padding:10px 4px}
+.stat b{display:block;font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted);font-weight:800}
+.big-icon{width:96px;height:96px;display:block;margin:0 auto 4px;filter:drop-shadow(0 4px 0 rgba(59,51,70,.25));animation:hop .6s ease 2}
+.newbest{color:var(--good);font-weight:900;text-align:center;margin:4px 0 0}
+.link{background:none;border:0;color:var(--bad);font-weight:800;text-decoration:underline;cursor:pointer;padding:6px}
+
+/* ---------- confetti ---------- */
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.confetti i{position:absolute;top:-24px;width:12px;height:16px;border-radius:4px;border:2px solid var(--ink);animation:fall linear forwards}
+
+@keyframes pop{0%{transform:scale(.3)}100%{transform:scale(1)}}
+@keyframes fade{from{opacity:0}}
+@keyframes fadeout{to{opacity:0}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes pulse{50%{transform:scale(.88)}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-22%) rotate(-6deg)}70%{transform:translateY(0) rotate(4deg)}}
+@keyframes heartbreak{0%{transform:scale(1)}30%{transform:scale(1.4) rotate(-12deg)}60%{transform:scale(.8) rotate(8deg)}100%{transform:scale(1)}}
+@keyframes rise{from{transform:translateY(24px) scale(.96);opacity:0}}
+@keyframes float{50%{transform:translateY(-6px) rotate(-1.5deg)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+
+<!-- Icon library: original drawings -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-cat" viewBox="0 0 64 64">
+      <path d="M11 33 L13 7 L29 19 Q32 18.4 35 19 L51 7 L53 33 Q55 39 53 44 Q48 57 32 57 Q16 57 11 44 Q9 39 11 33 Z" fill="#3F3A4D"/>
+      <path d="M16 24 L17 13 L25 19.5 Z M48 24 L47 13 L39 19.5 Z" fill="#F6A5B5"/>
+      <ellipse cx="32" cy="46" rx="11" ry="8" fill="#FFF6EC"/>
+      <circle cx="22.5" cy="35" r="4.6" fill="#F9D96B"/><circle cx="41.5" cy="35" r="4.6" fill="#F9D96B"/>
+      <ellipse cx="22.5" cy="35.3" rx="1.7" ry="3.6" fill="#241F2D"/><ellipse cx="41.5" cy="35.3" rx="1.7" ry="3.6" fill="#241F2D"/>
+      <circle cx="21.2" cy="33.4" r="1" fill="#fff"/><circle cx="40.2" cy="33.4" r="1" fill="#fff"/>
+      <path d="M29.3 42 H34.7 L32 45.2 Z" fill="#F28CA0"/>
+      <path d="M32 45.2 Q30.6 48.6 27.8 47.6 M32 45.2 Q33.4 48.6 36.2 47.6" fill="none" stroke="#3F3A4D" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M20 45 L7 43 M20.5 48.5 L8 50.5 M44 45 L57 43 M43.5 48.5 L56 50.5" stroke="#FFF6EC" stroke-width="1.4" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-paw" viewBox="0 0 64 64">
+      <g fill="#3F3A4D"><ellipse cx="32" cy="42" rx="14" ry="12"/><ellipse cx="15.5" cy="28" rx="6" ry="7.5" transform="rotate(-20 15.5 28)"/>
+      <ellipse cx="25.5" cy="16.5" rx="6" ry="7.5" transform="rotate(-6 25.5 16.5)"/><ellipse cx="38.5" cy="16.5" rx="6" ry="7.5" transform="rotate(6 38.5 16.5)"/>
+      <ellipse cx="48.5" cy="28" rx="6" ry="7.5" transform="rotate(20 48.5 28)"/></g>
+      <ellipse cx="32" cy="43" rx="7" ry="5" fill="#F6A5B5"/>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 64 64">
+      <path d="M32 7 L38.5 24.6 L57.2 25.4 L42.6 37.1 L47.6 55.2 L32 44.8 L16.4 55.2 L21.4 37.1 L6.8 25.4 L25.5 24.6 Z" fill="#FFC94A" stroke="#3F3A4D" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M24 30 Q25 27 27.5 26.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+    </symbol>
+    <symbol id="i-crown" viewBox="0 0 64 64">
+      <path d="M11 46 L8 20 L21.5 31 L32 13 L42.5 31 L56 20 L53 46 Z" fill="#FFC94A" stroke="#3F3A4D" stroke-width="3.2" stroke-linejoin="round"/>
+      <rect x="10" y="45" width="44" height="9" rx="2.5" fill="#F2A93B" stroke="#3F3A4D" stroke-width="3.2"/>
+      <g fill="#F28CA0" stroke="#3F3A4D" stroke-width="2.4"><circle cx="8" cy="19" r="3.6"/><circle cx="32" cy="12" r="3.6"/><circle cx="56" cy="19" r="3.6"/></g>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5C5 15.5 2.5 12 2.5 8.6 2.5 5.8 4.7 3.8 7.3 3.8c1.9 0 3.6 1.1 4.7 2.8 1.1-1.7 2.8-2.8 4.7-2.8 2.6 0 4.8 2 4.8 4.8 0 3.4-2.5 6.9-9.5 11.9z"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.6.5.8 1.1.8 1.8V16h6v-.1c0-.7.3-1.3.8-1.8A6.5 6.5 0 0 0 12 2.5z"/></symbol>
+    <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 3.5v5h5"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h8M17 7h3M4 17h3M12 17h8"/><circle cx="14.5" cy="7" r="2.5"/><circle cx="9.5" cy="17" r="2.5"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.4a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><path d="M12 17.6h.01"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-install" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  </defs>
+</svg>
+
+<div id="app">
+  <!-- HOME -->
+  <section id="screen-home" class="screen">
+    <div class="home">
+      <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><svg viewBox="0 0 64 64"><use href="#i-cat"/></svg></div>
+      <h1>Whisker Grid</h1>
+      <p class="tag">A cozy cat logic puzzle</p>
+      <button id="btn-play" class="btn primary">Play</button>
+      <button id="btn-levels" class="btn">Levels</button>
+      <button id="btn-install" class="btn small" hidden><svg class="ui" width="18" height="18" style="vertical-align:-3px"><use href="#i-install"/></svg> Install app</button>
+      <div class="row">
+        <button id="btn-how-home" class="btn ghost">How to play</button>
+        <button id="btn-settings-home" class="btn ghost">Settings</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEVELS -->
+  <section id="screen-levels" class="screen" hidden>
+    <header class="topbar">
+      <button class="icon-btn" data-go="home" aria-label="Back to home"><svg class="ui"><use href="#i-back"/></svg></button>
+      <div class="title"><h2>Levels</h2><div class="sub" id="levels-sub"></div></div>
+    </header>
+    <div class="wrap">
+      <div id="level-grid" class="level-grid"></div>
+      <p class="soon" id="levels-soon"></p>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="screen-game" class="screen" hidden>
+    <header class="topbar">
+      <button class="icon-btn" id="btn-game-back" aria-label="Back to levels"><svg class="ui"><use href="#i-back"/></svg></button>
+      <div class="title"><h2 id="level-title">Level 1</h2><div class="sub" id="level-sub"></div></div>
+      <div class="status">
+        <span class="chip" id="cat-count" title="Cats placed"><svg viewBox="0 0 64 64"><use href="#i-cat" id="count-icon"/></svg><span>0/8</span></span>
+        <span class="hearts" id="hearts" aria-label="Hearts"></span>
+        <span class="chip" id="mode-chip" hidden>Relaxed</span>
+        <span class="chip" id="timer" aria-label="Time"><svg class="ui"><use href="#i-clock"/></svg><span>0:00</span></span>
+      </div>
+    </header>
+    <div id="message" class="message" role="status" aria-live="polite"></div>
+    <div class="game-main">
+      <div class="board-wrap"><div id="board" class="board" tabindex="0" aria-label="Puzzle board. Use arrow keys to move, Space to cycle a cell."></div></div>
+      <nav class="toolbar" aria-label="Game tools">
+        <button class="tool" id="btn-undo"><svg class="ui"><use href="#i-undo"/></svg><span>Undo</span></button>
+        <button class="tool" id="btn-hint"><svg class="ui"><use href="#i-bulb"/></svg><span>Hint</span></button>
+        <button class="tool" id="btn-restart"><svg class="ui"><use href="#i-restart"/></svg><span>Restart</span></button>
+        <button class="tool" id="btn-how"><svg class="ui"><use href="#i-help"/></svg><span>Rules</span></button>
+        <button class="tool" id="btn-settings"><svg class="ui"><use href="#i-sliders"/></svg><span>Settings</span></button>
+      </nav>
+    </div>
+  </section>
+</div>
+
+<!-- HOW TO PLAY -->
+<dialog id="dlg-how">
+  <div class="dlg">
+    <h3>How to play</h3>
+    <p style="text-align:center">Place one cat in every row, every column and every color.</p>
+    <div class="rules">
+      <div class="rule"><div class="mini" id="mini-rowcol"></div><p>Only <b>one cat per row</b> and <b>one cat per column</b>.</p></div>
+      <div class="rule"><div class="mini" id="mini-color"></div><p>Only <b>one cat per color</b> area.</p></div>
+      <div class="rule"><div class="mini" id="mini-touch"></div><p>Cats <b>can’t touch</b>, not even corner to corner.</p></div>
+    </div>
+    <ul class="howto-list">
+      <li>Tap a square once to mark <b>✕</b> (no cat here). Tap again for a <b>cat</b>. Tap a third time to clear it.</li>
+      <li>Drag across squares to mark lots of ✕ at once.</li>
+      <li>Keyboard: <kbd>←↑→↓</kbd> move, <kbd>Space</kbd> cycle, <kbd>X</kbd> mark, <kbd>C</kbd> cat, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo.</li>
+      <li><b>Relaxed</b> mode shows clashing cats in red. <b>3 Hearts</b> mode costs a heart for each cat in a wrong spot.</li>
+    </ul>
+    <div class="actions"><button class="btn primary" data-close>Let’s play</button></div>
+  </div>
+</dialog>
+
+<!-- SETTINGS -->
+<dialog id="dlg-settings">
+  <div class="dlg">
+    <h3>Settings</h3>
+    <div class="set-row">
+      <div class="lbl">Play mode<small>Changing mode restarts the level.</small></div>
+      <div class="seg" id="set-mode"><button data-v="relaxed">Relaxed</button><button data-v="hearts">3 Hearts</button></div>
+    </div>
+    <div class="set-row">
+      <div class="lbl">Game piece</div>
+      <div class="seg" id="set-icon">
+        <button data-v="cat" aria-label="Cat"><svg viewBox="0 0 64 64"><use href="#i-cat"/></svg></button>
+        <button data-v="paw" aria-label="Paw"><svg viewBox="0 0 64 64"><use href="#i-paw"/></svg></button>
+        <button data-v="star" aria-label="Star"><svg viewBox="0 0 64 64"><use href="#i-star"/></svg></button>
+        <button data-v="crown" aria-label="Crown"><svg viewBox="0 0 64 64"><use href="#i-crown"/></svg></button>
+      </div>
+    </div>
+    <label class="set-row"><span class="lbl">Auto ✕ around cats<small>Faintly marks squares a cat rules out.</small></span><input type="checkbox" class="switch" id="set-autox"></label>
+    <label class="set-row"><span class="lbl">Sound</span><input type="checkbox" class="switch" id="set-sound"></label>
+    <label class="set-row"><span class="lbl">Unlock all levels<small>Otherwise each level opens after the one before.</small></span><input type="checkbox" class="switch" id="set-unlock"></label>
+    <div class="actions">
+      <button class="btn primary" data-close>Done</button>
+    </div>
+    <p style="text-align:center;margin-top:10px"><button class="link" id="btn-reset">Reset all progress</button></p>
+  </div>
+</dialog>
+
+<!-- WIN -->
+<dialog id="dlg-win">
+  <div class="dlg">
+    <svg class="big-icon" viewBox="0 0 64 64"><use href="#i-cat" id="win-icon"/></svg>
+    <h3 id="win-title">Purrfect!</h3>
+    <div class="stats">
+      <div class="stat"><b id="win-time">0:00</b><span>Time</span></div>
+      <div class="stat"><b id="win-best">0:00</b><span>Best</span></div>
+      <div class="stat"><b id="win-extra">0</b><span id="win-extra-lbl">Mistakes</span></div>
+    </div>
+    <p class="newbest" id="win-newbest" hidden>New best time!</p>
+    <p id="win-note" style="text-align:center"></p>
+    <div class="actions">
+      <button class="btn" id="btn-win-again">Play again</button>
+      <button class="btn primary" id="btn-win-next">Next level</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- LOSE -->
+<dialog id="dlg-lose">
+  <div class="dlg">
+    <h3>Out of hearts</h3>
+    <p style="text-align:center">The cats need a fresh start. Every puzzle can be solved with logic alone, so no guessing needed.</p>
+    <div class="actions">
+      <button class="btn" id="btn-lose-relaxed">Play relaxed</button>
+      <button class="btn primary" id="btn-lose-again">Try again</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- CONFIRM -->
+<dialog id="dlg-confirm">
+  <div class="dlg">
+    <h3 id="confirm-title">Are you sure?</h3>
+    <p id="confirm-text" style="text-align:center"></p>
+    <div class="actions">
+      <button class="btn" id="confirm-no">Cancel</button>
+      <button class="btn primary" id="confirm-yes">OK</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="levels.js"></script>
+<script>
+(() => {
+'use strict';
+
+const LEVELS = window.LEVELS || [];
+const COLOR_NAMES = ['coral','orange','yellow','green','teal','blue','purple','pink','tan','gray','lime','peach'];
+const STORE_KEY = 'whiskerGrid.v1';
+const MAX_HEARTS = 3;
+const $ = id => document.getElementById(id);
+
+/* ================= storage ================= */
+const DEFAULTS = {settings:{mode:'relaxed', autoX:false, icon:'cat', sound:true, unlockAll:false, seenHelp:false}, progress:{}, saves:{}};
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      return {settings:Object.assign({}, DEFAULTS.settings, d.settings||{}), progress:d.progress||{}, saves:d.saves||{}};
+    }
+  }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULTS));
+}
+let store = load();
+function persist(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(store)); }catch(e){} }
+
+/* ================= sound ================= */
+let actx = null;
+function audio(){
+  if(!actx){ try{ actx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return null; } }
+  if(actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function tone({type='sine', f0, f1=f0, f2=null, dur=.1, gain=.12, delay=0}){
+  const a = audio(); if(!a) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t);
+  if(f2){ o.frequency.linearRampToValueAtTime(f1, t + dur*.45); o.frequency.linearRampToValueAtTime(f2, t + dur); }
+  else o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
+}
+function sfx(kind){
+  if(!store.settings.sound) return;
+  switch(kind){
+    case 'x': tone({type:'triangle', f0:1100, f1:880, dur:.05, gain:.06}); break;
+    case 'clear': tone({f0:520, f1:380, dur:.07, gain:.05}); break;
+    case 'cat': tone({f0:640, f1:1020, f2:760, dur:.24, gain:.11}); break;
+    case 'wrong': tone({type:'square', f0:230, f1:130, dur:.26, gain:.045}); break;
+    case 'hint': tone({f0:1000, f1:1500, dur:.2, gain:.07}); break;
+    case 'win': [523,659,784,1047].forEach((f,k) => tone({f0:f, f1:f*1.01, dur:.24, gain:.09, delay:k*.11})); break;
+  }
+}
+
+/* ================= screens & dialogs ================= */
+function show(name){
+  for(const s of document.querySelectorAll('.screen')) s.hidden = s.id !== 'screen-' + name;
+  if(name === 'levels') renderLevels();
+  if(name !== 'game'){ stopTimer(); saveGame(); }
+}
+function openDialog(id){ const d = $(id); if(!d.open) d.showModal(); }
+function anyDialogOpen(){ return !!document.querySelector('dialog[open]'); }
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
+
+function ask(title, text, yes='OK'){
+  return new Promise(resolve => {
+    $('confirm-title').textContent = title; $('confirm-text').textContent = text; $('confirm-yes').textContent = yes;
+    const d = $('dlg-confirm');
+    const done = v => { d.close(); $('confirm-yes').onclick = $('confirm-no').onclick = null; d.oncancel = null; resolve(v); };
+    $('confirm-yes').onclick = () => done(true);
+    $('confirm-no').onclick = () => done(false);
+    d.oncancel = () => resolve(false);
+    openDialog('dlg-confirm');
+  });
+}
+
+/* ================= helpers ================= */
+const fmt = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function isUnlocked(idx){
+  return store.settings.unlockAll || idx === 0 || !!(store.progress[LEVELS[idx-1].id] || {}).solved;
+}
+
+/* ================= levels screen ================= */
+function renderLevels(){
+  const grid = $('level-grid'); grid.innerHTML = '';
+  let solved = 0;
+  LEVELS.forEach((lv, idx) => {
+    const p = store.progress[lv.id] || {}, unlocked = isUnlocked(idx);
+    if(p.solved) solved++;
+    const b = document.createElement('button');
+    b.className = 'lvl' + (p.solved ? ' solved' : '') + (!unlocked ? ' locked' : '') + (store.saves[lv.id] && !p.solved ? ' progress' : '');
+    b.setAttribute('aria-label', `Level ${lv.id}, ${lv.size} by ${lv.size}` + (p.solved ? ', solved' : '') + (!unlocked ? ', locked' : ''));
+    b.innerHTML = `<b>${lv.id}</b><small>${p.solved && p.best != null ? fmt(p.best) : lv.size + '×' + lv.size}</small>` +
+      (!unlocked ? '<svg class="ui lock"><use href="#i-lock"/></svg>' : '') +
+      (p.solved ? '<span class="badge"><svg class="ui" style="stroke-width:3.4"><use href="#i-check"/></svg></span>' : '');
+    if(unlocked) b.addEventListener('click', () => startLevel(idx));
+    else b.disabled = true;
+    grid.appendChild(b);
+  });
+  $('levels-sub').textContent = `${solved} of ${LEVELS.length} solved`;
+  $('levels-soon').textContent = LEVELS.length < 100 ? 'More levels are on the way!' : '';
+}
+
+/* ================= game state ================= */
+let G = null;        // current game
+let cells = [];      // cell elements
+const boardEl = $('board');
+
+function startLevel(idx, fresh=false){
+  const lv = LEVELS[idx]; if(!lv) return;
+  const n = lv.size;
+  const regionOf = new Int8Array(n*n);
+  lv.regions.forEach((row, r) => [...row].forEach((ch, c) => regionOf[r*n + c] = ch.charCodeAt(0) - 65));
+  const solCells = new Set(lv.solution.map((c, r) => r*n + c));
+  let save = fresh ? null : store.saves[lv.id];
+  if(save && (save.mode !== store.settings.mode || save.hearts <= 0 || save.board.length !== n*n)) save = null;
+  G = {
+    idx, lv, n, regionOf, solCells, mode: store.settings.mode,
+    board: save ? Uint8Array.from(save.board) : new Uint8Array(n*n),
+    hearts: save ? save.hearts : MAX_HEARTS, elapsed: save ? save.elapsed : 0,
+    mistakes: save ? save.mistakes : 0, hints: save ? save.hints : 0,
+    history: [], won: false, lost: false, focus: -1
+  };
+  if(!save) delete store.saves[lv.id];
+  $('level-title').textContent = `Level ${lv.id}`;
+  $('level-sub').textContent = `${n}×${n} · ${lv.difficulty ? lv.difficulty[0].toUpperCase() + lv.difficulty.slice(1) : ''}`;
+  boardEl.classList.remove('won');
+  buildBoard(); render(); renderHearts();
+  say(save ? 'Welcome back! Your board was saved.' : 'Place one cat in every row, column and color.');
+  show('game');
+  startTimer();
+  if(!store.settings.seenHelp){ store.settings.seenHelp = true; persist(); openDialog('dlg-how'); }
+}
+
+function buildBoard(){
+  const {n, regionOf, lv} = G;
+  boardEl.style.setProperty('--n', n);
+  boardEl.innerHTML = '';
+  for(let i = 0; i < n*n; i++){
+    const r = Math.floor(i/n), c = i % n, g = regionOf[i];
+    const d = document.createElement('div');
+    d.className = 'cell c' + lv.colors[g];
+    if(c === n-1) d.classList.add('lc'); else if(regionOf[i+1] !== g) d.classList.add('br');
+    if(r === n-1) d.classList.add('lr'); else if(regionOf[i+n] !== g) d.classList.add('bb');
+    d.dataset.i = i;
+    d.style.setProperty('--d', r + c);
+    d.innerHTML = `<svg class="xm" viewBox="0 0 24 24"><use href="#i-x"/></svg><svg class="pc" viewBox="0 0 64 64"><use href="#i-${store.settings.icon}"/></svg>`;
+    boardEl.appendChild(d);
+  }
+  cells = [...boardEl.children];
+}
+
+const colorName = g => COLOR_NAMES[G.lv.colors[g]] || 'colored';
+const catList = () => { const a = []; G.board.forEach((v, i) => { if(v === 2) a.push(i); }); return a; };
+
+function attackedBy(i){
+  const {n, regionOf} = G, r = Math.floor(i/n), c = i % n, out = new Set();
+  for(let k = 0; k < n; k++){ out.add(r*n + k); out.add(k*n + c); }
+  for(let j = 0; j < n*n; j++) if(regionOf[j] === regionOf[i]) out.add(j);
+  for(let dr = -1; dr <= 1; dr++) for(let dc = -1; dc <= 1; dc++){
+    const rr = r + dr, cc = c + dc;
+    if(rr >= 0 && rr < n && cc >= 0 && cc < n) out.add(rr*n + cc);
+  }
+  out.delete(i);
+  return out;
+}
+
+function conflicts(cats){
+  const {n, regionOf} = G, bad = new Set(), reasons = new Map();
+  for(let x = 0; x < cats.length; x++) for(let y = x+1; y < cats.length; y++){
+    const a = cats[x], b = cats[y];
+    const ra = Math.floor(a/n), ca = a % n, rb = Math.floor(b/n), cb = b % n;
+    let why = '';
+    if(ra === rb) why = `Two cats in row ${ra+1}`;
+    else if(ca === cb) why = `Two cats in column ${ca+1}`;
+    else if(regionOf[a] === regionOf[b]) why = `Two cats in the ${colorName(regionOf[a])} area`;
+    else if(Math.abs(ra-rb) <= 1 && Math.abs(ca-cb) <= 1) why = 'Cats can’t touch, not even corner to corner';
+    if(why){ bad.add(a); bad.add(b); if(!reasons.has(a)) reasons.set(a, why); if(!reasons.has(b)) reasons.set(b, why); }
+  }
+  return {bad, reasons};
+}
+
+/* ================= rendering ================= */
+function render(){
+  const {n, board} = G;
+  const cats = catList();
+  const auto = new Set();
+  if(store.settings.autoX) cats.forEach(i => attackedBy(i).forEach(j => auto.add(j)));
+  const {bad} = conflicts(cats);
+  cells.forEach((el, i) => {
+    const s = board[i];
+    el.classList.toggle('is-x', s === 1);
+    el.classList.toggle('is-cat', s === 2);
+    el.classList.toggle('is-auto', s === 0 && auto.has(i));
+    el.classList.toggle('is-bad', s === 2 && bad.has(i));
+    el.classList.toggle('kfocus', i === G.focus);
+    el.setAttribute('aria-label', `Row ${Math.floor(i/n)+1}, column ${i%n+1}, ${colorName(G.regionOf[i])}, ${s === 2 ? 'cat' : s === 1 ? 'marked' : 'empty'}`);
+  });
+  $('cat-count').lastElementChild.textContent = `${cats.length}/${n}`;
+  $('count-icon').setAttribute('href', '#i-' + store.settings.icon);
+  $('btn-undo').disabled = !G.history.length || G.won || G.lost;
+  $('btn-hint').disabled = G.won || G.lost;
+}
+
+function renderHearts(breakIndex=-1){
+  const h = $('hearts');
+  const hearts = G.mode === 'hearts';
+  h.hidden = !hearts; $('mode-chip').hidden = hearts;
+  if(!hearts) return;
+  h.innerHTML = '';
+  for(let k = 0; k < MAX_HEARTS; k++){
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    if(k >= G.hearts) s.classList.add('lost');
+    if(k === breakIndex) s.classList.add('breaking');
+    s.innerHTML = '<use href="#i-heart"/>';
+    h.appendChild(s);
+  }
+  h.setAttribute('aria-label', `${G.hearts} of ${MAX_HEARTS} hearts left`);
+}
+
+let sayTimer = null;
+function say(text, tone=''){
+  const m = $('message');
+  m.textContent = text; m.className = 'message' + (tone ? ' ' + tone : '');
+  clearTimeout(sayTimer);
+  if(tone === 'bad' || tone === 'hint') sayTimer = setTimeout(() => { m.textContent = ''; m.className = 'message'; }, 4500);
+}
+
+function flash(i, cls, ms){
+  const el = cells[i]; if(!el) return;
+  el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), ms);
+}
+
+/* ================= actions ================= */
+function pushHistory(snap){
+  G.history.push(snap || G.board.slice());
+  if(G.history.length > 400) G.history.shift();
+}
+
+function tapCell(i){
+  const s = G.board[i];
+  userSet(i, s === 0 ? 1 : s === 1 ? 2 : 0);
+}
+
+function userSet(i, next){
+  if(!G || G.won || G.lost) return;
+  if(G.board[i] === next) return;
+  pushHistory();
+  G.board[i] = next;
+  if(next === 2) afterCat(i);
+  else sfx(next === 1 ? 'x' : 'clear');
+  render(); saveGame();
+  if(next === 2) checkWin();
+}
+
+function afterCat(i){
+  if(G.mode === 'hearts' && !G.solCells.has(i)){
+    const {reasons} = conflicts(catList());
+    G.board[i] = 1;                       // turn the wrong cat into an ✕
+    G.hearts--; G.mistakes++;
+    flash(i, 'wrong', 900); sfx('wrong'); renderHearts(G.hearts);
+    if(G.hearts <= 0){
+      G.lost = true; stopTimer(); delete store.saves[G.lv.id]; persist();
+      say('Out of hearts!', 'bad');
+      setTimeout(() => openDialog('dlg-lose'), 800);
+    } else {
+      const why = reasons.get(i) || 'No cat belongs there';
+      say(`${why}. ${G.hearts} ${G.hearts === 1 ? 'heart' : 'hearts'} left.`, 'bad');
+    }
+    return;
+  }
+  sfx('cat');
+  if(G.mode === 'relaxed'){
+    const {reasons} = conflicts(catList());
+    if(reasons.has(i)) say(reasons.get(i) + '.', 'bad');
+    else say('');
+  } else say('');
+}
+
+function checkWin(){
+  const cats = catList();
+  if(cats.length === G.n && conflicts(cats).bad.size === 0) win();
+}
+
+function win(){
+  G.won = true; stopTimer();
+  const id = G.lv.id, prev = store.progress[id] || {};
+  const newBest = prev.best == null || G.elapsed < prev.best;
+  store.progress[id] = {solved:true, best: newBest ? G.elapsed : prev.best};
+  delete store.saves[id]; persist();
+  render(); sfx('win');
+  say('Purrfect! Every cat has its own spot.', 'good');
+  boardEl.classList.add('won');
+  confetti();
+  const next = G.idx + 1 < LEVELS.length ? G.idx + 1 : -1;
+  $('win-time').textContent = fmt(G.elapsed);
+  $('win-best').textContent = fmt(store.progress[id].best);
+  $('win-extra').textContent = G.mode === 'hearts' ? `${G.hearts}/${MAX_HEARTS}` : G.hints;
+  $('win-extra-lbl').textContent = G.mode === 'hearts' ? 'Hearts left' : 'Hints';
+  $('win-newbest').hidden = !(newBest && prev.best != null);
+  $('win-icon').setAttribute('href', '#i-' + store.settings.icon);
+  $('btn-win-next').textContent = next >= 0 ? 'Next level' : 'All levels';
+  $('win-note').textContent = next >= 0 ? '' : (LEVELS.length < 100 ? 'You finished every level so far. More are coming soon!' : 'You solved them all!');
+  $('btn-win-next').onclick = () => { $('dlg-win').close(); if(next >= 0) startLevel(next); else show('levels'); };
+  setTimeout(() => openDialog('dlg-win'), 1200);
+}
+
+function undo(){
+  if(!G || !G.history.length || G.won || G.lost) return;
+  G.board = G.history.pop();
+  sfx('clear'); render(); saveGame(); say('');
+}
+
+function hint(){
+  if(!G || G.won || G.lost) return;
+  const {n, board, solCells, regionOf} = G;
+  for(let i = 0; i < n*n; i++) if(board[i] === 2 && !solCells.has(i)){
+    G.hints++; flash(i, 'hinted', 3300); sfx('hint');
+    say('This cat is in the wrong spot. Tap it to clear it.', 'hint'); saveGame(); return;
+  }
+  for(const i of solCells) if(board[i] === 1){
+    G.hints++; flash(i, 'hinted', 3300); sfx('hint');
+    say('This square has an ✕, but a cat belongs here.', 'hint'); saveGame(); return;
+  }
+  // reveal a cat in the color area with the fewest open squares
+  const blocked = new Set(); catList().forEach(c => attackedBy(c).forEach(j => blocked.add(j)));
+  let best = -1, bestOpen = Infinity;
+  for(const i of solCells){
+    if(board[i] === 2) continue;
+    let open = 0;
+    for(let j = 0; j < n*n; j++) if(regionOf[j] === regionOf[i] && board[j] === 0 && !blocked.has(j)) open++;
+    if(open < bestOpen){ bestOpen = open; best = i; }
+  }
+  if(best < 0) return;
+  pushHistory(); board[best] = 2; G.hints++;
+  render(); flash(best, 'hinted', 3300); sfx('hint');
+  say(`A cat belongs here in the ${colorName(regionOf[best])} area.`, 'hint');
+  saveGame(); checkWin();
+}
+
+async function restart(){
+  if(!G) return;
+  if(G.board.some(v => v) && !G.won && !G.lost){
+    if(!await ask('Restart level?', 'This clears the board and resets the timer.', 'Restart')) return;
+  }
+  startLevel(G.idx, true);
+}
+
+/* ================= timer & save ================= */
+let tick = null;
+function startTimer(){
+  stopTimer();
+  $('timer').lastElementChild.textContent = fmt(G.elapsed);
+  tick = setInterval(() => {
+    if(!G || G.won || G.lost || document.hidden || anyDialogOpen()) return;
+    G.elapsed++;
+    $('timer').lastElementChild.textContent = fmt(G.elapsed);
+    if(G.elapsed % 5 === 0) saveGame();
+  }, 1000);
+}
+function stopTimer(){ clearInterval(tick); tick = null; }
+function saveGame(){
+  if(!G || G.won || G.lost) return;
+  if(!G.board.some(v => v) && G.elapsed < 3){ delete store.saves[G.lv.id]; persist(); return; }
+  store.saves[G.lv.id] = {board:[...G.board], hearts:G.hearts, elapsed:G.elapsed, mistakes:G.mistakes, hints:G.hints, mode:G.mode};
+  persist();
+}
+document.addEventListener('visibilitychange', () => { if(document.hidden) saveGame(); });
+window.addEventListener('pagehide', saveGame);
+
+/* ================= pointer input (tap + drag) ================= */
+let drag = null;
+function cellAt(x, y){
+  const el = document.elementFromPoint(x, y);
+  const c = el && el.closest ? el.closest('.cell') : null;
+  return c && boardEl.contains(c) ? +c.dataset.i : -1;
+}
+boardEl.addEventListener('pointerdown', e => {
+  if(e.button !== 0 || !G || G.won || G.lost) return;
+  const i = cellAt(e.clientX, e.clientY); if(i < 0) return;
+  e.preventDefault();
+  boardEl.focus({preventScroll:true});
+  const s = G.board[i];
+  drag = {id:e.pointerId, start:i, last:i, mode: s === 0 ? 'add' : s === 1 ? 'erase' : null, moved:false, changed:false, snap:null};
+  try{ boardEl.setPointerCapture(e.pointerId); }catch(err){}
+  if(G.focus !== -1){ G.focus = -1; render(); }
+});
+boardEl.addEventListener('pointermove', e => {
+  if(!drag || e.pointerId !== drag.id) return;
+  const i = cellAt(e.clientX, e.clientY);
+  if(i < 0 || i === drag.last) return;
+  drag.last = i;
+  if(!drag.mode) return;
+  if(!drag.moved){ drag.moved = true; drag.snap = G.board.slice(); dragApply(drag.start); }
+  dragApply(i);
+});
+function dragApply(i){
+  const s = G.board[i];
+  if(drag.mode === 'add' && s === 0){ G.board[i] = 1; drag.changed = true; sfx('x'); }
+  else if(drag.mode === 'erase' && s === 1){ G.board[i] = 0; drag.changed = true; sfx('clear'); }
+  render();
+}
+function endDrag(e, cancelled){
+  if(!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  if(d.moved){ if(d.changed){ pushHistory(d.snap); render(); saveGame(); } }
+  else if(!cancelled) tapCell(d.start);
+}
+boardEl.addEventListener('pointerup', e => endDrag(e, false));
+boardEl.addEventListener('pointercancel', e => endDrag(e, true));
+boardEl.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ================= keyboard ================= */
+boardEl.addEventListener('keydown', e => {
+  if(!G || G.won || G.lost) return;
+  const n = G.n;
+  let f = G.focus < 0 ? 0 : G.focus;
+  const r = Math.floor(f/n), c = f % n;
+  if(G.focus < 0 && e.key.startsWith('Arrow')){ e.preventDefault(); G.focus = 0; render(); return; }
+  switch(e.key){
+    case 'ArrowUp': f = ((r-1+n)%n)*n + c; break;
+    case 'ArrowDown': f = ((r+1)%n)*n + c; break;
+    case 'ArrowLeft': f = r*n + (c-1+n)%n; break;
+    case 'ArrowRight': f = r*n + (c+1)%n; break;
+    case ' ': case 'Enter': if(G.focus >= 0) tapCell(f); break;
+    case 'x': case 'X': userSet(f, G.board[f] === 1 ? 0 : 1); break;
+    case 'c': case 'C': userSet(f, G.board[f] === 2 ? 0 : 2); break;
+    case 'Backspace': case 'Delete': userSet(f, 0); break;
+    default: return;
+  }
+  e.preventDefault();
+  G.focus = f; render();
+});
+document.addEventListener('keydown', e => {
+  if($('screen-game').hidden || anyDialogOpen()) return;
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z'){ e.preventDefault(); undo(); }
+  else if(e.key === 'h' && !e.ctrlKey && !e.metaKey) hint();
+});
+
+/* ================= buttons ================= */
+$('btn-play').addEventListener('click', () => {
+  let idx = LEVELS.findIndex((lv, k) => !(store.progress[lv.id] || {}).solved && isUnlocked(k));
+  if(idx < 0) { show('levels'); return; }
+  startLevel(idx);
+});
+$('btn-levels').addEventListener('click', () => show('levels'));
+$('btn-game-back').addEventListener('click', () => show('levels'));
+$('btn-undo').addEventListener('click', undo);
+$('btn-hint').addEventListener('click', hint);
+$('btn-restart').addEventListener('click', restart);
+$('btn-how').addEventListener('click', () => openDialog('dlg-how'));
+$('btn-how-home').addEventListener('click', () => openDialog('dlg-how'));
+$('btn-settings').addEventListener('click', openSettings);
+$('btn-settings-home').addEventListener('click', openSettings);
+$('btn-win-again').addEventListener('click', () => { $('dlg-win').close(); startLevel(G.idx, true); });
+$('btn-lose-again').addEventListener('click', () => { $('dlg-lose').close(); startLevel(G.idx, true); });
+$('btn-lose-relaxed').addEventListener('click', () => { $('dlg-lose').close(); store.settings.mode = 'relaxed'; persist(); startLevel(G.idx, true); });
+
+/* ================= settings ================= */
+function syncSettingsUI(){
+  const s = store.settings;
+  document.querySelectorAll('#set-mode button').forEach(b => b.classList.toggle('on', b.dataset.v === s.mode));
+  document.querySelectorAll('#set-icon button').forEach(b => b.classList.toggle('on', b.dataset.v === s.icon));
+  $('set-autox').checked = s.autoX; $('set-sound').checked = s.sound; $('set-unlock').checked = s.unlockAll;
+}
+function openSettings(){ syncSettingsUI(); openDialog('dlg-settings'); }
+const inGame = () => G && !$('screen-game').hidden;
+
+document.querySelectorAll('#set-mode button').forEach(b => b.addEventListener('click', async () => {
+  const v = b.dataset.v; if(v === store.settings.mode) return;
+  if(inGame() && !G.won && !G.lost && G.board.some(x => x)){
+    if(!await ask('Switch mode?', 'Changing the play mode restarts this level.', 'Switch')) return;
+  }
+  store.settings.mode = v; persist(); syncSettingsUI();
+  if(inGame()) startLevel(G.idx, true);
+}));
+document.querySelectorAll('#set-icon button').forEach(b => b.addEventListener('click', () => {
+  store.settings.icon = b.dataset.v; persist(); syncSettingsUI();
+  if(G){ buildBoard(); render(); }
+}));
+$('set-autox').addEventListener('change', e => { store.settings.autoX = e.target.checked; persist(); if(G) render(); });
+$('set-sound').addEventListener('change', e => { store.settings.sound = e.target.checked; persist(); if(e.target.checked) sfx('cat'); });
+$('set-unlock').addEventListener('change', e => { store.settings.unlockAll = e.target.checked; persist(); if(!$('screen-levels').hidden) renderLevels(); });
+$('btn-reset').addEventListener('click', async () => {
+  if(!await ask('Reset progress?', 'This erases solved levels, best times and saved boards.', 'Reset')) return;
+  store.progress = {}; store.saves = {}; persist();
+  $('dlg-settings').close();
+  if(inGame()) startLevel(G.idx, true); else renderLevels();
+});
+
+/* ================= how-to mini boards ================= */
+function mini(el, layout, colors){
+  const rows = layout.length, cols = layout[0].length;
+  el.style.gridTemplateColumns = `repeat(${cols}, 22px)`;
+  el.innerHTML = '';
+  for(let r = 0; r < rows; r++) for(let c = 0; c < cols; c++){
+    const [g, mark] = [colors[r][c], layout[r][c]];
+    const d = document.createElement('div');
+    d.className = 'cell c' + g + (mark === 'x' ? ' is-x' : mark === 'c' ? ' is-cat' : '');
+    if(c === cols-1) d.classList.add('lc'); else if(colors[r][c+1] !== g) d.classList.add('br');
+    if(r === rows-1) d.classList.add('lr'); else if(colors[r+1][c] !== g) d.classList.add('bb');
+    d.innerHTML = '<svg class="xm" viewBox="0 0 24 24"><use href="#i-x"/></svg><svg class="pc" viewBox="0 0 64 64"><use href="#i-cat"/></svg>';
+    el.appendChild(d);
+  }
+}
+mini($('mini-rowcol'), ['..x.', 'xxcx', '..x.', '..x.'], [[5,5,5,5],[5,5,5,5],[5,5,5,5],[5,5,5,5]]);
+mini($('mini-color'), ['cx..', 'xx..', '....'], [[7,7,3,3],[7,7,3,3],[3,3,3,3]]);
+mini($('mini-touch'), ['xxx', 'xcx', 'xxx'], [[2,2,2],[2,2,2],[2,2,2]]);
+
+/* ================= confetti ================= */
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'confetti';
+  const colors = ['--c0','--c1','--c2','--c3','--c4','--c5','--c6','--c7'];
+  for(let k = 0; k < 44; k++){
+    const i = document.createElement('i');
+    i.style.left = Math.random()*100 + 'vw';
+    i.style.background = `var(${colors[k % colors.length]})`;
+    i.style.animationDuration = (1.6 + Math.random()*1.4) + 's';
+    i.style.animationDelay = (Math.random()*.5) + 's';
+    i.style.transform = `rotate(${Math.random()*180}deg)`;
+    box.appendChild(i);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 3600);
+}
+
+/* ================= install as app ================= */
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('btn-install').hidden = false; });
+$('btn-install').addEventListener('click', async () => {
+  if(!installEvt) return;
+  installEvt.prompt();
+  try{ await installEvt.userChoice; }catch(err){}
+  installEvt = null; $('btn-install').hidden = true;
+});
+window.addEventListener('appinstalled', () => { $('btn-install').hidden = true; });
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+// expose a tiny hook for automated tests
+window.__wg = { get G(){ return G; }, startLevel, store: () => store };
+})();
+</script>
+</body>
+</html>
