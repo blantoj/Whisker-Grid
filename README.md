@@ -4,17 +4,23 @@ A cozy cat logic puzzle in the style of Meowdoku and LinkedIn Queens.
 
 **Rules:** one cat in every row, every column and every color area. Cats can't touch, not even corner to corner.
 
+* 100 levels: 5×5 boards up to 10×10, from easy to hard. Every puzzle has exactly one solution and can be solved by logic alone.
+* **Relaxed** mode: clashing cats show in red; hints are free and unlimited.
+* **3 Hearts** mode: a cat in a wrong square costs a heart, and so does each hint. No hints on your last heart.
+* A correct move (✕ or cat) made after thinking for more than 10 seconds earns a 👍.
+* Finishing a level celebrates new best times, your fastest solve on that board size, perfect or fewest-hearts runs, and replays.
+
 ## What's in this folder
 
 | File | What it does |
 |---|---|
 | `index.html` | The whole game: screens, board, rules, settings |
-| `levels.js` | The puzzle levels (Level 1 is an 8×8 test level) |
+| `levels.js` | The 100 puzzle levels |
 | `manifest.webmanifest` | Lets Chrome install the game as an app |
 | `sw.js` | Lets the installed app run with no internet |
 | `icon-192.png`, `icon-512.png`, `maskable-512.png` | App icons for the Chromebook launcher |
 
-There are no folders, so everything uploads to GitHub in one go.
+The `tools` folder holds the level maker and icon maker. The game doesn't need it.
 
 ## Install it on a Chromebook as an app
 
@@ -23,7 +29,7 @@ Chrome can only install an app from a web address (https), so put the folder onl
 1. Unzip `whisker-grid-upload.zip` in the Files app.
 2. Sign in at **github.com** (or create a free account).
 3. Click **+** (top right) → **New repository**. Name it `whisker-grid`, choose **Public**, click **Create repository**.
-4. Click **uploading an existing file** (in a repository that already has files: **Add file → Upload files**). Click **choose your files**, open the unzipped folder, press **Ctrl + A** to select all 8 files, and click **Open**. Click **Commit changes**. Files with the same name as ones already there are replaced.
+4. Click **uploading an existing file** (in a repository that already has files: **Add file → Upload files**). Click **choose your files**, open the unzipped folder, press **Ctrl + A** to select all the files, and click **Open**. Click **Commit changes**. Files with the same name as ones already there are replaced.
 5. Open the repository's **Settings** → **Pages**. Under **Build and deployment**, set Source to **Deploy from a branch**, Branch to **main** and **/(root)**, then click **Save**.
 6. Wait a minute or two. Your game is at `https://YOUR-USERNAME.github.io/whisker-grid/`.
 7. Open that address in Chrome on the Chromebook. Click the **Install** icon at the right of the address bar, or the **Install app** button on the game's home screen, or **⋮ → Cast, save, and share → Install page as app**.

@@ -1,6 +1,6 @@
 // Whisker Grid service worker: lets the installed app run with no internet.
 // When you change any game file, bump VERSION so players get the update.
-const VERSION = 'whisker-grid-v2';
+const VERSION = 'whisker-grid-v3';
 const FILES = [
   './',
   './index.html',

@@ -185,6 +185,20 @@ kbd{font:inherit;font-weight:800;font-size:13px;padding:1px 7px;border:2px solid
 .newbest{color:var(--good);font-weight:900;text-align:center;margin:4px 0 0}
 .link{background:none;border:0;color:var(--bad);font-weight:800;text-decoration:underline;cursor:pointer;padding:6px}
 
+.tool{position:relative}
+.tool .cost{position:absolute;top:-9px;right:-8px;background:var(--bad);color:#fff;font-size:11px;font-weight:900;padding:1px 6px;border-radius:999px;border:2px solid var(--ink);line-height:1.3}
+.praise{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.praise li{display:flex;align-items:center;gap:10px;background:#FFF1D6;border:2px solid var(--ink);border-radius:14px;padding:8px 12px;font-weight:800;animation:rise .45s cubic-bezier(.3,1.4,.5,1) both}
+.praise li:nth-child(2){animation-delay:.15s} .praise li:nth-child(3){animation-delay:.3s} .praise li:nth-child(4){animation-delay:.45s}
+.praise span{font-size:24px;line-height:1}
+.lvl-head{grid-column:1/-1;margin:18px 0 -2px;font-size:18px;font-weight:900;display:flex;justify-content:space-between;align-items:baseline}
+.lvl-head:first-child{margin-top:0}
+.lvl-head small{font-size:13px;color:var(--muted);font-weight:800}
+.thumb{position:fixed;z-index:45;pointer-events:none;line-height:1;background:#fff;border:2.5px solid var(--ink);border-radius:50%;
+  padding:.16em;box-shadow:0 3px 0 var(--ink);transform:translate(-50%,-100%);animation:thumb 1.6s ease forwards;
+  font-family:"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif}
+@keyframes thumb{0%{opacity:0;transform:translate(-50%,-30%) scale(.3)}15%{opacity:1;transform:translate(-50%,-112%) scale(1.15)}28%{transform:translate(-50%,-100%) scale(1)}75%{opacity:1;transform:translate(-50%,-112%)}100%{opacity:0;transform:translate(-50%,-145%)}}
+
 /* ---------- confetti ---------- */
 .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
 .confetti i{position:absolute;top:-24px;width:12px;height:16px;border-radius:4px;border:2px solid var(--ink);animation:fall linear forwards}
@@ -294,7 +308,7 @@ kbd{font:inherit;font-weight:800;font-size:13px;padding:1px 7px;border:2px solid
       <div class="board-wrap"><div id="board" class="board" tabindex="0" aria-label="Puzzle board. Use arrow keys to move, Space to cycle a cell."></div></div>
       <nav class="toolbar" aria-label="Game tools">
         <button class="tool" id="btn-undo"><svg class="ui"><use href="#i-undo"/></svg><span>Undo</span></button>
-        <button class="tool" id="btn-hint"><svg class="ui"><use href="#i-bulb"/></svg><span>Hint</span></button>
+        <button class="tool" id="btn-hint"><svg class="ui"><use href="#i-bulb"/></svg><span>Hint</span><small class="cost" id="hint-cost" hidden>−1 ♥</small></button>
         <button class="tool" id="btn-restart"><svg class="ui"><use href="#i-restart"/></svg><span>Restart</span></button>
         <button class="tool" id="btn-how"><svg class="ui"><use href="#i-help"/></svg><span>Rules</span></button>
         <button class="tool" id="btn-settings"><svg class="ui"><use href="#i-sliders"/></svg><span>Settings</span></button>
@@ -317,7 +331,8 @@ kbd{font:inherit;font-weight:800;font-size:13px;padding:1px 7px;border:2px solid
       <li>Tap a square once to mark <b>✕</b> (no cat here). Tap again for a <b>cat</b>. Tap a third time to clear it.</li>
       <li>Drag across squares to mark lots of ✕ at once.</li>
       <li>Keyboard: <kbd>←↑→↓</kbd> move, <kbd>Space</kbd> cycle, <kbd>X</kbd> mark, <kbd>C</kbd> cat, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo.</li>
-      <li><b>Relaxed</b> mode shows clashing cats in red. <b>3 Hearts</b> mode costs a heart for each cat in a wrong spot.</li>
+      <li><b>Relaxed</b> mode shows clashing cats in red, and hints are free. <b>3 Hearts</b> mode costs a heart for each cat in a wrong spot and for each hint. There are no hints on your last heart.</li>
+      <li>Think it through! A move that’s right after a pause of more than 10 seconds earns a 👍.</li>
     </ul>
     <div class="actions"><button class="btn primary" data-close>Let’s play</button></div>
   </div>
@@ -360,11 +375,11 @@ kbd{font:inherit;font-weight:800;font-size:13px;padding:1px 7px;border:2px solid
       <div class="stat"><b id="win-best">0:00</b><span>Best</span></div>
       <div class="stat"><b id="win-extra">0</b><span id="win-extra-lbl">Mistakes</span></div>
     </div>
-    <p class="newbest" id="win-newbest" hidden>New best time!</p>
+    <ul class="praise" id="win-praise" hidden></ul>
     <p id="win-note" style="text-align:center"></p>
     <div class="actions">
       <button class="btn" id="btn-win-again">Play again</button>
-      <button class="btn primary" id="btn-win-next">Next level</button>
+      <button class="btn primary" id="btn-win-next" autofocus>Next level</button>
     </div>
   </div>
 </dialog>
@@ -443,6 +458,7 @@ function sfx(kind){
     case 'cat': tone({f0:640, f1:1020, f2:760, dur:.24, gain:.11}); break;
     case 'wrong': tone({type:'square', f0:230, f1:130, dur:.26, gain:.045}); break;
     case 'hint': tone({f0:1000, f1:1500, dur:.2, gain:.07}); break;
+    case 'praise': tone({f0:880, f1:900, dur:.12, gain:.07}); tone({f0:1320, f1:1340, dur:.2, gain:.07, delay:.1}); break;
     case 'win': [523,659,784,1047].forEach((f,k) => tone({f0:f, f1:f*1.01, dur:.24, gain:.09, delay:k*.11})); break;
   }
 }
@@ -472,29 +488,43 @@ function ask(title, text, yes='OK'){
 
 /* ================= helpers ================= */
 const fmt = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+const pk = lv => lv.key || String(lv.id);           // progress key for a level
+(() => {                                             // drop records for levels that no longer exist
+  const keys = new Set(LEVELS.map(pk));
+  for(const box of [store.progress, store.saves]) for(const k of Object.keys(box)) if(!keys.has(k)) delete box[k];
+  persist();
+})();
 function isUnlocked(idx){
-  return store.settings.unlockAll || idx === 0 || !!(store.progress[LEVELS[idx-1].id] || {}).solved;
+  return store.settings.unlockAll || idx === 0 || !!(store.progress[pk(LEVELS[idx-1])] || {}).solved;
 }
 
 /* ================= levels screen ================= */
 function renderLevels(){
   const grid = $('level-grid'); grid.innerHTML = '';
-  let solved = 0;
+  let solved = 0, firstOpen = null;
   LEVELS.forEach((lv, idx) => {
-    const p = store.progress[lv.id] || {}, unlocked = isUnlocked(idx);
+    if(idx === 0 || LEVELS[idx-1].size !== lv.size){
+      let end = idx; while(end + 1 < LEVELS.length && LEVELS[end+1].size === lv.size) end++;
+      const h = document.createElement('h3'); h.className = 'lvl-head';
+      h.innerHTML = `<span>${lv.size}×${lv.size} boards</span><small>Levels ${lv.id}–${LEVELS[end].id}</small>`;
+      grid.appendChild(h);
+    }
+    const p = store.progress[pk(lv)] || {}, unlocked = isUnlocked(idx);
     if(p.solved) solved++;
     const b = document.createElement('button');
-    b.className = 'lvl' + (p.solved ? ' solved' : '') + (!unlocked ? ' locked' : '') + (store.saves[lv.id] && !p.solved ? ' progress' : '');
-    b.setAttribute('aria-label', `Level ${lv.id}, ${lv.size} by ${lv.size}` + (p.solved ? ', solved' : '') + (!unlocked ? ', locked' : ''));
-    b.innerHTML = `<b>${lv.id}</b><small>${p.solved && p.best != null ? fmt(p.best) : lv.size + '×' + lv.size}</small>` +
+    b.className = 'lvl' + (p.solved ? ' solved' : '') + (!unlocked ? ' locked' : '') + (store.saves[pk(lv)] && !p.solved ? ' progress' : '');
+    b.setAttribute('aria-label', `Level ${lv.id}, ${lv.size} by ${lv.size}, ${lv.difficulty}` + (p.solved ? ', solved' : '') + (!unlocked ? ', locked' : ''));
+    b.innerHTML = `<b>${lv.id}</b><small>${p.solved && p.best != null ? fmt(p.best) : lv.difficulty}</small>` +
       (!unlocked ? '<svg class="ui lock"><use href="#i-lock"/></svg>' : '') +
       (p.solved ? '<span class="badge"><svg class="ui" style="stroke-width:3.4"><use href="#i-check"/></svg></span>' : '');
     if(unlocked) b.addEventListener('click', () => startLevel(idx));
     else b.disabled = true;
+    if(!firstOpen && unlocked && !p.solved) firstOpen = b;
     grid.appendChild(b);
   });
   $('levels-sub').textContent = `${solved} of ${LEVELS.length} solved`;
   $('levels-soon').textContent = LEVELS.length < 100 ? 'More levels are on the way!' : '';
+  if(firstOpen) requestAnimationFrame(() => firstOpen.scrollIntoView({block:'center'}));
 }
 
 /* ================= game state ================= */
@@ -508,7 +538,7 @@ function startLevel(idx, fresh=false){
   const regionOf = new Int8Array(n*n);
   lv.regions.forEach((row, r) => [...row].forEach((ch, c) => regionOf[r*n + c] = ch.charCodeAt(0) - 65));
   const solCells = new Set(lv.solution.map((c, r) => r*n + c));
-  let save = fresh ? null : store.saves[lv.id];
+  let save = fresh ? null : store.saves[pk(lv)];
   if(save && (save.mode !== store.settings.mode || save.hearts <= 0 || save.board.length !== n*n)) save = null;
   G = {
     idx, lv, n, regionOf, solCells, mode: store.settings.mode,
@@ -517,7 +547,8 @@ function startLevel(idx, fresh=false){
     mistakes: save ? save.mistakes : 0, hints: save ? save.hints : 0,
     history: [], won: false, lost: false, focus: -1
   };
-  if(!save) delete store.saves[lv.id];
+  if(!save) delete store.saves[pk(lv)];
+  resetIdle();
   $('level-title').textContent = `Level ${lv.id}`;
   $('level-sub').textContent = `${n}×${n} · ${lv.difficulty ? lv.difficulty[0].toUpperCase() + lv.difficulty.slice(1) : ''}`;
   boardEl.classList.remove('won');
@@ -595,7 +626,9 @@ function render(){
   $('cat-count').lastElementChild.textContent = `${cats.length}/${n}`;
   $('count-icon').setAttribute('href', '#i-' + store.settings.icon);
   $('btn-undo').disabled = !G.history.length || G.won || G.lost;
-  $('btn-hint').disabled = G.won || G.lost;
+  $('btn-hint').disabled = G.won || G.lost || (G.mode === 'hearts' && G.hearts <= 1);
+  $('hint-cost').hidden = G.mode !== 'hearts';
+  $('btn-hint').title = G.mode === 'hearts' ? (G.hearts <= 1 ? 'No hints on your last heart' : 'A hint costs 1 heart') : 'Hints are free in Relaxed mode';
 }
 
 function renderHearts(breakIndex=-1){
@@ -618,9 +651,9 @@ function renderHearts(breakIndex=-1){
 let sayTimer = null;
 function say(text, tone=''){
   const m = $('message');
-  m.textContent = text; m.className = 'message' + (tone ? ' ' + tone : '');
+  m.textContent = text; m.className = 'message' + (tone ? ' ' + (tone === 'praise' ? 'good' : tone) : '');
   clearTimeout(sayTimer);
-  if(tone === 'bad' || tone === 'hint') sayTimer = setTimeout(() => { m.textContent = ''; m.className = 'message'; }, 4500);
+  if(tone === 'bad' || tone === 'hint' || tone === 'praise') sayTimer = setTimeout(() => { m.textContent = ''; m.className = 'message'; }, tone === 'praise' ? 3000 : 4500);
 }
 
 function flash(i, cls, ms){
@@ -645,12 +678,15 @@ function userSet(i, next){
   if(G.board[i] === next) return;
   pushHistory();
   G.board[i] = next;
-  if(next === 2) afterCat(i);
-  else sfx(next === 1 ? 'x' : 'clear');
+  let correct = false;
+  if(next === 2) correct = afterCat(i);
+  else { sfx(next === 1 ? 'x' : 'clear'); correct = next === 1 && !G.solCells.has(i); }
   render(); saveGame();
+  noteMove(i, correct);
   if(next === 2) checkWin();
 }
 
+// returns true when the cat is in its correct square
 function afterCat(i){
   if(G.mode === 'hearts' && !G.solCells.has(i)){
     const {reasons} = conflicts(catList());
@@ -658,14 +694,14 @@ function afterCat(i){
     G.hearts--; G.mistakes++;
     flash(i, 'wrong', 900); sfx('wrong'); renderHearts(G.hearts);
     if(G.hearts <= 0){
-      G.lost = true; stopTimer(); delete store.saves[G.lv.id]; persist();
+      G.lost = true; stopTimer(); delete store.saves[pk(G.lv)]; persist();
       say('Out of hearts!', 'bad');
       setTimeout(() => openDialog('dlg-lose'), 800);
     } else {
       const why = reasons.get(i) || 'No cat belongs there';
-      say(`${why}. ${G.hearts} ${G.hearts === 1 ? 'heart' : 'hearts'} left.`, 'bad');
+      say(`${why}. ${G.hearts === 1 ? '1 heart left, and no hints on your last heart.' : G.hearts + ' hearts left.'}`, 'bad');
     }
-    return;
+    return false;
   }
   sfx('cat');
   if(G.mode === 'relaxed'){
@@ -673,6 +709,35 @@ function afterCat(i){
     if(reasons.has(i)) say(reasons.get(i) + '.', 'bad');
     else say('');
   } else say('');
+  return G.solCells.has(i);
+}
+
+/* ---- thumbs-up for a correct move after a pause of more than 10 seconds ---- */
+const PAUSE_MS = 10000;
+const PRAISE = ['Nice thinking!', 'Great move!', 'You’ve got it!', 'Purrfect thinking!', 'Smart move!', 'Well reasoned!'];
+function resetIdle(){ G.lastMoveAt = Date.now(); G.prevCell = -1; G.prevIdle = 0; G.prevPraised = false; }
+// Tapping a square from ✕ to cat counts as one move, so the pause before the first tap still counts.
+function noteMove(i, correct){
+  const now = Date.now();
+  let idle = now - G.lastMoveAt, already = false;
+  if(i === G.prevCell && now - G.lastMoveAt < 2500){ idle = G.prevIdle; already = G.prevPraised; }
+  const praise = correct && idle > PAUSE_MS && !already;
+  G.prevCell = i; G.prevIdle = idle; G.prevPraised = already || praise; G.lastMoveAt = now;
+  if(praise) thumbsUp(i);
+}
+function thumbsUp(i){
+  const el = cells[i]; if(!el) return;
+  const r = el.getBoundingClientRect();
+  const t = document.createElement('div');
+  t.className = 'thumb'; t.textContent = '👍'; t.setAttribute('aria-hidden', 'true');
+  t.style.left = (r.left + r.width/2) + 'px';
+  t.style.top = (r.top + 4) + 'px';
+  t.style.fontSize = Math.max(26, Math.min(46, r.width * .6)) + 'px';
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 1700);
+  G.praises = (G.praises || 0) + 1;
+  sfx('praise');
+  say(PRAISE[Math.floor(Math.random() * PRAISE.length)] + ' 👍', 'praise');
 }
 
 function checkWin(){
@@ -682,23 +747,49 @@ function checkWin(){
 
 function win(){
   G.won = true; stopTimer();
-  const id = G.lv.id, prev = store.progress[id] || {};
-  const newBest = prev.best == null || G.elapsed < prev.best;
-  store.progress[id] = {solved:true, best: newBest ? G.elapsed : prev.best};
-  delete store.saves[id]; persist();
+  const k = pk(G.lv), prev = store.progress[k] || {}, n = G.n;
+  const replay = !!prev.solved;
+  const used = G.mode === 'hearts' ? MAX_HEARTS - G.hearts : null;     // hearts spent on mistakes and hints
+  const others = LEVELS.filter(l => l.size === n && pk(l) !== k).map(l => store.progress[pk(l)]).filter(p => p && p.solved);
+  const sizeTime = others.length ? Math.min(...others.map(p => p.best)) : null;
+  const heartRuns = others.filter(p => p.bestHearts != null).map(p => p.bestHearts);
+  const sizeHearts = heartRuns.length ? Math.min(...heartRuns) : null;
+  const plays = (prev.plays || (replay ? 1 : 0)) + 1;
+
+  const praise = [];
+  if(replay && G.elapsed < prev.best) praise.push(['⏱️', `New best time on this level: ${fmt(prev.best - G.elapsed)} faster!`]);
+  if(sizeTime != null && G.elapsed < sizeTime) praise.push(['🏆', `Your fastest ${n}×${n} solve yet!`]);
+  if(used === 0) praise.push(['💖', 'Perfect run: no hearts used!']);
+  else if(used != null){
+    if(replay && prev.bestHearts != null && used < prev.bestHearts) praise.push(['❤️', 'Fewer hearts used than last time!']);
+    else if(sizeHearts != null && used < sizeHearts) praise.push(['❤️', `Fewest hearts you’ve used on a ${n}×${n}!`]);
+  }
+  const record = praise.length > 0;
+  if(replay) praise.push(['🔁', record ? `Replay win number ${plays} on this level. You keep getting better!` : `Solved again! That’s ${plays} wins on this level.`]);
+
+  store.progress[k] = {
+    solved: true,
+    best: prev.best == null ? G.elapsed : Math.min(prev.best, G.elapsed),
+    bestHearts: used == null ? prev.bestHearts : (prev.bestHearts == null ? used : Math.min(prev.bestHearts, used)),
+    plays
+  };
+  delete store.saves[k]; persist();
   render(); sfx('win');
   say('Purrfect! Every cat has its own spot.', 'good');
   boardEl.classList.add('won');
   confetti();
   const next = G.idx + 1 < LEVELS.length ? G.idx + 1 : -1;
+  $('win-title').textContent = record ? 'New record!' : replay ? 'Solved again!' : 'Purrfect!';
   $('win-time').textContent = fmt(G.elapsed);
-  $('win-best').textContent = fmt(store.progress[id].best);
+  $('win-best').textContent = fmt(store.progress[k].best);
   $('win-extra').textContent = G.mode === 'hearts' ? `${G.hearts}/${MAX_HEARTS}` : G.hints;
   $('win-extra-lbl').textContent = G.mode === 'hearts' ? 'Hearts left' : 'Hints';
-  $('win-newbest').hidden = !(newBest && prev.best != null);
+  const list = $('win-praise');
+  list.innerHTML = praise.map(([e, t]) => `<li><span>${e}</span>${t}</li>`).join('');
+  list.hidden = !praise.length;
   $('win-icon').setAttribute('href', '#i-' + store.settings.icon);
   $('btn-win-next').textContent = next >= 0 ? 'Next level' : 'All levels';
-  $('win-note').textContent = next >= 0 ? '' : (LEVELS.length < 100 ? 'You finished every level so far. More are coming soon!' : 'You solved them all!');
+  $('win-note').textContent = next >= 0 ? '' : 'You’ve solved every level. Amazing!';
   $('btn-win-next').onclick = () => { $('dlg-win').close(); if(next >= 0) startLevel(next); else show('levels'); };
   setTimeout(() => openDialog('dlg-win'), 1200);
 }
@@ -711,15 +802,22 @@ function undo(){
 
 function hint(){
   if(!G || G.won || G.lost) return;
+  const hearts = G.mode === 'hearts';
+  if(hearts && G.hearts <= 1){ say('No hints on your last heart. You can do this!', 'bad'); return; }
+  const h = findHint(); if(!h) return;
+  if(hearts){ G.hearts--; renderHearts(G.hearts); }
+  G.hints++;
+  if(h.place){ pushHistory(); G.board[h.i] = 2; }
+  render(); flash(h.i, 'hinted', 3300); sfx('hint');
+  say(h.text + (hearts ? ` (−1 heart, ${G.hearts} left)` : ''), 'hint');
+  resetIdle(); saveGame();
+  if(h.place) checkWin();
+}
+
+function findHint(){
   const {n, board, solCells, regionOf} = G;
-  for(let i = 0; i < n*n; i++) if(board[i] === 2 && !solCells.has(i)){
-    G.hints++; flash(i, 'hinted', 3300); sfx('hint');
-    say('This cat is in the wrong spot. Tap it to clear it.', 'hint'); saveGame(); return;
-  }
-  for(const i of solCells) if(board[i] === 1){
-    G.hints++; flash(i, 'hinted', 3300); sfx('hint');
-    say('This square has an ✕, but a cat belongs here.', 'hint'); saveGame(); return;
-  }
+  for(let i = 0; i < n*n; i++) if(board[i] === 2 && !solCells.has(i)) return {i, text: 'This cat is in the wrong spot. Tap it to clear it.'};
+  for(const i of solCells) if(board[i] === 1) return {i, text: 'This square has an ✕, but a cat belongs here.'};
   // reveal a cat in the color area with the fewest open squares
   const blocked = new Set(); catList().forEach(c => attackedBy(c).forEach(j => blocked.add(j)));
   let best = -1, bestOpen = Infinity;
@@ -729,11 +827,7 @@ function hint(){
     for(let j = 0; j < n*n; j++) if(regionOf[j] === regionOf[i] && board[j] === 0 && !blocked.has(j)) open++;
     if(open < bestOpen){ bestOpen = open; best = i; }
   }
-  if(best < 0) return;
-  pushHistory(); board[best] = 2; G.hints++;
-  render(); flash(best, 'hinted', 3300); sfx('hint');
-  say(`A cat belongs here in the ${colorName(regionOf[best])} area.`, 'hint');
-  saveGame(); checkWin();
+  return best < 0 ? null : {i: best, place: true, text: `A cat belongs here in the ${colorName(regionOf[best])} area.`};
 }
 
 async function restart(){
@@ -759,8 +853,8 @@ function startTimer(){
 function stopTimer(){ clearInterval(tick); tick = null; }
 function saveGame(){
   if(!G || G.won || G.lost) return;
-  if(!G.board.some(v => v) && G.elapsed < 3){ delete store.saves[G.lv.id]; persist(); return; }
-  store.saves[G.lv.id] = {board:[...G.board], hearts:G.hearts, elapsed:G.elapsed, mistakes:G.mistakes, hints:G.hints, mode:G.mode};
+  if(!G.board.some(v => v) && G.elapsed < 3){ delete store.saves[pk(G.lv)]; persist(); return; }
+  store.saves[pk(G.lv)] = {board:[...G.board], hearts:G.hearts, elapsed:G.elapsed, mistakes:G.mistakes, hints:G.hints, mode:G.mode};
   persist();
 }
 document.addEventListener('visibilitychange', () => { if(document.hidden) saveGame(); });
@@ -801,7 +895,13 @@ function dragApply(i){
 function endDrag(e, cancelled){
   if(!drag || e.pointerId !== drag.id) return;
   const d = drag; drag = null;
-  if(d.moved){ if(d.changed){ pushHistory(d.snap); render(); saveGame(); } }
+  if(d.moved){
+    if(d.changed){
+      pushHistory(d.snap); render(); saveGame();
+      const added = []; G.board.forEach((v, k) => { if(v === 1 && d.snap[k] === 0) added.push(k); });
+      noteMove(d.last, d.mode === 'add' && added.length > 0 && added.every(k => !G.solCells.has(k)));
+    }
+  }
   else if(!cancelled) tapCell(d.start);
 }
 boardEl.addEventListener('pointerup', e => endDrag(e, false));
@@ -837,7 +937,7 @@ document.addEventListener('keydown', e => {
 
 /* ================= buttons ================= */
 $('btn-play').addEventListener('click', () => {
-  let idx = LEVELS.findIndex((lv, k) => !(store.progress[lv.id] || {}).solved && isUnlocked(k));
+  let idx = LEVELS.findIndex((lv, k) => !(store.progress[pk(lv)] || {}).solved && isUnlocked(k));
   if(idx < 0) { show('levels'); return; }
   startLevel(idx);
 });
